@@ -139,6 +139,7 @@ Windows也可双击`run_demo.bat`。加载图片后选择方法、设备、σ，
 ## 5. 文档与实验边界
 
 - [复现实验协议](docs/REPRODUCIBILITY.md)：数据隔离、训练预算、随机数、验证与测试、计时口径。
+- [已验证范围](docs/VALIDATION.md)：公开版完整复跑、单元测试、Demo 检查，以及尚未验证的环境边界。
 - [结构与接口](docs/ARCHITECTURE.md)：模块职责、数据流、权重格式、如何扩展。
 - [数据来源与使用](docs/DATA.md)：官方来源、引用、版权边界。
 - [指标解释](docs/METRICS.md)：PSNR/SSIM与时间的含义和限制。
