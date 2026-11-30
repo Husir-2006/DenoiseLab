@@ -1,28 +1,34 @@
-# 已验证范围
+# 验证记录
 
-本页记录公开版默认协议（seed=1337）的执行检查，不发布私人课程资料或生成的模型与实验产物。完整输出由复刻者在本地生成。
+## 完整流水线
 
-## 本地完整流程
+默认配置seed=1337，执行`python scripts/reproduce.py --device cuda --documents`，15个步骤全部完成。
 
-实测环境为 Windows 11、Python 3.8.6、NVIDIA RTX 4060 Laptop GPU，PyTorch 2.4.1+cu121、Jittor 1.3.8.5，其余直接依赖与 requirements 文件一致。
+| 检查 | 结果 |
+|---|---|
+| BSDS500数据准备 | 官方200/100/200划分及文件清单生成 |
+| 跨框架数值检查 | CPU前向、SGD、Adam单步检查通过 |
+| PyTorch独立训练 | 40轮完成，验证集选择最佳模型 |
+| Jittor独立训练 | 40轮完成，验证集选择最佳模型 |
+| 全测试集评价 | 6方法×3噪声×200图片，共3600条记录 |
+| 产物核验 | 配置、数据、模型哈希及聚合指标通过 |
+| 文档生成 | 图表、中文Markdown/PDF、11页PPTX生成成功 |
+| 单元测试 | 7项通过 |
+| 桌面Demo | 三面板绑定、模型推理、真实含噪输入处理通过 |
 
-执行 `python scripts/reproduce.py --device cuda --documents`，15 个步骤全部完成，进程退出码为 0：
+运行环境：Windows 11、Python 3.8.6、RTX 4060 Laptop GPU，PyTorch 2.4.1+cu121、Jittor 1.3.8.5。复跑使用本地官方数据压缩包与编译缓存，两个网络从头训练。首页效果图与指标表来自此次实验。
 
-- 官方 BSDS500 数据提取与划分清单生成。
-- 相同初始化下 CPU 前向、SGD 和 Adam 单步一致性检查。
-- 两个框架分别从头训练 40 轮，按验证集选择权重。
-- 6 种方法、3 档噪声、200 张测试图，共 3600 条逐图记录。
-- 数据划分、配置、权重哈希、记录完整性、聚合指标和训练日志检查。
-- 根据本次结果生成图表、中文 PDF、Markdown 和 11 页可编辑 PPTX。
+## 持续集成
 
-本次复跑复用了已下载的官方压缩包与已编译的 Jittor 缓存；没有复用旧模型或评估结果。因此它验证完整计算流程，不代表在另一台空白机器上重新安装所有依赖也已验证。首次安装和编译的具体要求见 [环境与排障](INSTALLATION.md)。
+`Core tests`在每次push或pull request执行Ubuntu / Python 3.11 / PyTorch CPU单元测试。
 
-另外，7 项单元测试通过；Demo 检查覆盖三图面板绑定、实际训练模型推理，以及无干净参考图时不显示 PSNR/SSIM。
+完整CPU实验工作流位于`.github/workflows/research-cpu.yml`，可在GitHub Actions页面手动触发，完成后下载实验产物。
 
-## GitHub 自动检查
+## 本地检查
 
-`Core tests` 工作流在 Ubuntu / Python 3.11 / PyTorch CPU 环境执行单元测试，公开版源码提交已通过。自动检查不下载 BSDS500、不训练网络，也不验证 Linux Jittor。仓库提供的完整 CPU 研究工作流需手动触发；不能把单元测试成功解释为该完整研究工作流成功。
+```bash
+python -m unittest discover -s tests -v
+python scripts/verify_delivery.py
+```
 
-## 复刻时应重新确认
-
-运行环境写入本地 `results/environment.json`；模型与数据的证据链由 `scripts/verify_delivery.py` 检查。检查通过说明产物与本次协议一致，不保证不同硬件上的浮点结果逐位相同。报告模板只接受默认配置，修改实验设计后也应同步修改模板并检查渲染。
+`results/environment.json`保存本次运行环境；`verify_delivery.py`核对数据、配置、模型和结果，确保实验产物彼此对应。

@@ -1,27 +1,62 @@
-# DenoiseLab
+<p align="center"><img src="docs/assets/banner.svg" alt="DenoiseLab" width="100%"></p>
 
-**可复刻的 PyTorch / Jittor 双框架图像去噪项目。** 从官方数据下载、独立训练、传统基线、统一评价，到本地 Demo 和报告生成，提供完整执行路径。
+<p align="center">
+  <a href="https://github.com/Husir-2006/DenoiseLab/actions/workflows/tests.yml"><img src="https://github.com/Husir-2006/DenoiseLab/actions/workflows/tests.yml/badge.svg" alt="Core tests"></a>
+  <img src="https://img.shields.io/badge/Python-3.10-3776AB?logo=python&amp;logoColor=white" alt="Python 3.10">
+  <img src="https://img.shields.io/badge/PyTorch-2.4.1-EE4C2C?logo=pytorch&amp;logoColor=white" alt="PyTorch 2.4.1">
+  <img src="https://img.shields.io/badge/Jittor-dual_framework-16866A" alt="Jittor">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-blue.svg" alt="MIT License"></a>
+</p>
 
-输入一张灰度含噪图，网络学习预测噪声，再从输入中减去预测残差。项目用于理解图像处理、残差学习与公平实验设计，不是完整 DnCNN 论文复现。
+<p align="center"><strong>双框架图像去噪实验平台</strong><br>从数据准备、残差网络训练到效果对比、交互演示和报告生成。</p>
+<p align="center"><a href="#去噪效果">效果预览</a> · <a href="#快速开始">快速开始</a> · <a href="#一键复刻">一键复刻</a> · <a href="docs/REPRODUCIBILITY.md">实验协议</a> · <a href="docs/INSTALLATION.md">安装指南</a></p>
 
-本公开版本只包含脱敏源码、配置和技术文档。没有个人姓名、学号、原始课程材料、训练数据、预训练权重或预生成实验报告。默认随机种子为 **1337**，所有指标应由你自己的运行产生；没有下载完权重即可使用的假设。
+## 项目亮点
 
-## 能做什么
+- **双框架独立实现** — PyTorch 与 Jittor 分别完成前向、反向传播与优化，共享初始化和训练样本。
+- **六种方法统一对比** — 含噪输入、均值、中值、NLM，以及两套残差 CNN，覆盖三档噪声强度。
+- **轻量残差网络** — 5 层卷积、24 隐藏通道、16,081 个参数，学习噪声残差并恢复图像。
+- **完整实验流水线** — 自动下载 BSDS500、训练、评价、核验并生成图表、PDF 和可编辑 PPT。
+- **桌面交互 Demo** — 加载图片、模拟加噪、切换方法与设备、查看指标、保存结果。
+- **可追溯的实验记录** — 逐图 CSV、训练曲线、环境记录、数据与模型哈希，以及跨框架数值检查。
 
-| 部分 | 实现 |
-|---|---|
-| 网络 | 5层3×3卷积、24隐藏通道、ReLU、16,081参数；输出噪声残差 |
-| 双框架 | PyTorch/Jittor独立网络与训练，共享NumPy初始化及样本协议 |
-| 基线 | 3×3均值、3×3中值、非局部均值（NLM）、含噪输入 |
-| 数据 | BSDS500官方200/100/200划分；灰度、最长边256 |
-| 评价 | σ=15/25/50；PSNR、SSIM、预热后的端到端耗时 |
-| 验证 | 前向、SGD/Adam单步一致性；数据/模型哈希；逐图CSV汇总检查 |
-| Demo | Tkinter图片加载、模拟加噪、方法/设备切换、结果保存 |
-| 文档 | 根据实测结果生成中文Markdown、PDF和可编辑PPTX |
+## 去噪效果
 
-## 1. 安装
+<p align="center"><img src="docs/assets/comparison.png" alt="BSDS500 fixed test image: clean, noisy, mean, NLM, PyTorch and Jittor outputs" width="100%"></p>
 
-推荐 **Python 3.10** 独立环境。原开发环境为Windows 11 / Python 3.8.6 / RTX4060；该环境已运行两套框架。公开代码使用新的通用随机种子，旧实验数值不作为本版本的承诺。Linux有CI单元测试及手动完整实验工作流；只有对应工作流成功后，才能视为该环境已验证。
+固定测试样例，σ=25。残差 CNN 在抑制噪声的同时保留主体边缘；图中展示同一含噪输入经过不同方法处理的结果。
+
+### BSDS500 测试结果
+
+200 张测试图，灰度图像最长边 256，seed=1337；每项为逐图指标的平均值。
+
+| 方法 | PSNR σ15 | SSIM σ15 | PSNR σ25 | SSIM σ25 | PSNR σ50 | SSIM σ50 |
+|---|---:|---:|---:|---:|---:|---:|
+| Noisy input | 24.747 | 0.6311 | 20.432 | 0.4571 | 14.881 | 0.2466 |
+| Mean 3×3 | 26.015 | 0.7520 | 24.844 | 0.6622 | 21.872 | 0.4788 |
+| Median 3×3 | 26.118 | 0.7271 | 24.352 | 0.6121 | 20.631 | 0.4106 |
+| NLM | 28.195 | 0.8381 | 25.913 | 0.7440 | 23.049 | 0.5686 |
+| **CNN · PyTorch** | 29.490 | 0.8519 | 27.191 | 0.7716 | 23.938 | 0.6115 |
+| **CNN · Jittor** | 29.462 | 0.8501 | 27.168 | 0.7697 | 23.871 | 0.6079 |
+
+PSNR 单位为 dB；PSNR、SSIM 越高越好。两套 CNN 各训练 40 轮，按验证集 PSNR 选择模型。完整流程生成 **3,600 条逐图评估记录**。
+
+<details>
+<summary><strong>展开指标与训练曲线</strong></summary>
+
+![三档噪声下的指标对比](docs/assets/metrics.png)
+
+![训练损失与验证 PSNR](docs/assets/training.png)
+
+实测环境：Windows 11 · RTX 4060 Laptop GPU · PyTorch 2.4.1+cu121 · Jittor 1.3.8.5。实验设置见[复现实验协议](docs/REPRODUCIBILITY.md)，检查记录见[验证记录](docs/VALIDATION.md)。
+
+</details>
+
+## 快速开始
+
+### 1. 创建环境
+
+推荐 Python 3.10，在项目根目录执行：
 
 ```bash
 git clone https://github.com/Husir-2006/DenoiseLab.git
@@ -29,29 +64,26 @@ cd DenoiseLab
 python -m venv .venv
 ```
 
-Windows PowerShell：
-
 ```powershell
+# Windows PowerShell
 .\.venv\Scripts\Activate.ps1
 ```
 
-Linux：
-
 ```bash
+# Linux
 source .venv/bin/activate
-# 如系统没有Tkinter：sudo apt install python3-tk
 ```
 
-选择一种PyTorch构建，**先执行其中一条**：
+### 2. 安装依赖
+
+选择对应设备的 PyTorch 构建，执行其中一条：
 
 ```bash
-# NVIDIA GPU，驱动须支持对应CUDA构建
+# NVIDIA GPU
 python -m pip install torch==2.4.1 --index-url https://download.pytorch.org/whl/cu121
-# 或CPU
+# CPU
 python -m pip install torch==2.4.1 --index-url https://download.pytorch.org/whl/cpu
 ```
-
-然后安装其余直接依赖：
 
 ```bash
 python -m pip install -r requirements.txt
@@ -59,36 +91,33 @@ python -m pip install -r requirements-jittor.txt
 python -m pip install -r requirements-docs.txt
 ```
 
-Windows安装Jittor后执行：
+Windows 安装 Jittor 后执行缓存配置：
 
 ```bash
 python scripts/localize_jittor_cache.py
 ```
 
-该脚本只修改当前虚拟环境的缓存路径逻辑，处理受限用户目录和MSVC路径长度问题，不修改运算实现。Windows固定Jittor **1.3.8.5**；Linux固定 **1.3.11.0**。首次导入Jittor可能下载编译器、CUDA/MKL并编译算子，耗时与磁盘占用明显高于后续运行。项目缓存位于`.runtime/`。详细说明见[环境与排障](docs/INSTALLATION.md)。
+Windows 使用 Jittor 1.3.8.5，Linux 使用 1.3.11.0，依赖文件自动选择版本。首次启动 Jittor 会准备编译工具和算子缓存，请预留网络与数 GB 磁盘空间。Linux 桌面 Demo 需要 `python3-tk`。详细环境配置见[安装指南](docs/INSTALLATION.md)。
 
-## 2. 先验证，再完整运行
-
-无需下载数据或训练即可运行基础测试：
+## 一键复刻
 
 ```bash
-python -m unittest discover -s tests -v
-```
+# GPU：数据准备 → 双框架训练 → 六方法评价 → 核验
+python scripts/reproduce.py --device cuda
 
-完整研究流水线（下载约70MB官方压缩包，训练两个网络并评价）：
-
-```bash
+# 同时生成中文 PDF 与 PPT
 python scripts/reproduce.py --device cuda --documents
-# CPU替代：python scripts/reproduce.py --device cpu --documents
+
+# CPU 运行
+python scripts/reproduce.py --device cpu --documents
 ```
 
-`--documents`需要中文字体。Windows默认使用宋体；其他系统先将`DENOISELAB_FONT`设置为支持中文的TrueType字体绝对路径。去掉`--documents`可先只生成模型与实验结果。
+默认配置已提供在 `config.json`：40 轮、每轮 4096 个 40×40 图块、batch32、学习率 0.001、σ=15/25/50。模型由本地训练生成；再次运行会更新对应模型与结果。
 
-内置报告/PPT是**默认配置专用模板**，会校验全部默认参数。自定义配置仍可训练和评价，但生成文档前必须同步修改模板及`document_protocol.py`校验，避免出现实验参数与文字描述不一致。不要直接删除校验来生成误标的报告。
+文档生成使用默认实验配置。Windows 默认宋体；Linux 设置 `DENOISELAB_FONT` 为中文 TrueType 字体路径。自定义实验与报告模板的配置方式见[实验协议](docs/REPRODUCIBILITY.md)。
 
-流水线会失败即停止，不会用一种框架替代另一种框架。已有下载会复用；再次训练会覆盖本地对应权重和日志，请先备份你想保留的实验目录。不要同时运行多个计时基准。
-
-### 分步命令
+<details>
+<summary><strong>分步运行命令</strong></summary>
 
 ```bash
 python -m denoiselab.environment
@@ -107,49 +136,86 @@ python -m denoiselab.report
 python -m denoiselab.slides
 ```
 
-CPU环境将上面的`--device cuda`统一改成`--device cpu`。所有路径相对项目根目录；建议始终在项目根目录执行。
+CPU 环境将网络命令中的 `--device cuda` 改为 `--device cpu`。
 
-## 3. 打开Demo
+</details>
 
-至少先训练一种框架，或选择无需训练的传统滤波方法：
+## 交互式 Demo
 
 ```bash
 python -m denoiselab.demo
 ```
 
-Windows也可双击`run_demo.bat`。加载图片后选择方法、设备、σ，点击“开始去噪”。若输入已经含噪，取消“原图模拟加噪”；没有干净参考图时不会显示PSNR/SSIM。全部输入转灰度并缩放到最长边256，输出不是原尺寸彩色修复。
+Windows 也可双击 `run_demo.bat`。
 
-## 4. 结果在哪里
+1. 打开图片，选择去噪方法、设备和噪声强度。
+2. 点击「开始去噪」，并排查看原图、实际输入和去噪结果。
+3. 查看 PSNR / SSIM，点击「保存结果」导出 PNG。
+
+模拟加噪模式使用原图计算指标；处理已有噪声的图片时，取消「原图模拟加噪」。输入统一转为灰度并缩放到最长边 256。均值、中值和 NLM 可直接使用，CNN 方法先完成对应框架训练。
+
+## 系统架构
+
+```mermaid
+flowchart LR
+    A[BSDS500] --> B[灰度预处理与固定划分]
+    B --> C[共享初始化与样本协议]
+    C --> D[PyTorch 独立训练]
+    C --> E[Jittor 独立训练]
+    B --> F[Mean / Median / NLM]
+    D --> G[统一评价与逐图记录]
+    E --> G
+    F --> G
+    G --> H[图表与 PDF / PPT]
+    D --> I[交互式 Demo]
+    E --> I
+    F --> I
+```
+
+| 目录 | 内容 |
+|---|---|
+| `denoiselab/` | 数据、模型、训练、评价、Demo 与报告生成 |
+| `scripts/` | 一键复刻、Windows 缓存配置、结果核验 |
+| `tests/` | 采样、模型、指标与文档配置测试 |
+| `docs/` | 安装、实验协议、架构、数据与指标文档 |
+| `.github/workflows/` | 自动单元测试、手动完整 CPU 实验 |
+
+### 运行产物
 
 | 路径 | 内容 |
 |---|---|
-| `data/` | 官方压缩包和按划分提取的图片 |
-| `checkpoints/{pytorch,jittor}.npz` | 验证集选择的权重，无pickle加载 |
-| `results/data_manifest.json` | 来源、图片列表、文件与像素哈希 |
-| `results/environment.json` | 不含主机名、用户名的运行环境记录 |
-| `results/parity*.json` | 前向与单步更新误差 |
-| `results/<framework>/training.json` | 全部轮次、损失、验证得分、计时 |
-| `results/<method>/per_image.csv` | 每种方法600条记录 |
-| `results/figures/` | 指标、训练和固定示例对比图 |
-| `docs/研究报告.*` | 由实测结果生成的Markdown/PDF |
-| `docs/期末汇报.pptx` | 可编辑11页汇报 |
+| `checkpoints/` | 验证集选择的 PyTorch / Jittor NPZ 权重 |
+| `results/<framework>/training.json` | 每轮损失、验证指标、最佳轮次与计时 |
+| `results/<method>/per_image.csv` | 每种方法 600 条逐图评估记录 |
+| `results/figures/` | 效果对比、指标图与训练曲线 |
+| `results/environment.json` | 依赖版本与设备信息 |
+| `results/data_manifest.json` | 数据划分与文件哈希 |
+| `docs/研究报告.*` | 实验结果生成的 Markdown / PDF |
+| `docs/期末汇报.pptx` | 可编辑的 11 页汇报 |
 
-默认完整运行应产生 **6种方法×3档噪声×200张图片=3600条逐图记录**。`verify_delivery.py`核对记录数、集合、配置、权重哈希和聚合指标。报告生成器拒绝读取过期配置或已经更换权重的评价结果。
+## 测试与开发
 
-## 5. 文档与实验边界
+```bash
+python -m unittest discover -s tests -v
+python scripts/verify_delivery.py  # 完成全套实验后执行
+```
 
-- [复现实验协议](docs/REPRODUCIBILITY.md)：数据隔离、训练预算、随机数、验证与测试、计时口径。
-- [已验证范围](docs/VALIDATION.md)：公开版完整复跑、单元测试、Demo 检查，以及尚未验证的环境边界。
-- [结构与接口](docs/ARCHITECTURE.md)：模块职责、数据流、权重格式、如何扩展。
-- [数据来源与使用](docs/DATA.md)：官方来源、引用、版权边界。
-- [指标解释](docs/METRICS.md)：PSNR/SSIM与时间的含义和限制。
-- [环境与排障](docs/INSTALLATION.md)：首次编译、Windows版本、字体、网络和设备问题。
-- [贡献指南](CONTRIBUTING.md)、[安全与隐私](SECURITY.md)、[更新记录](CHANGELOG.md)。
+GitHub Actions 在每次 push 和 pull request 自动执行单元测试；完整 CPU 实验可从 Actions 手动启动。开发接口与扩展方式见[架构文档](docs/ARCHITECTURE.md)和[贡献指南](CONTRIBUTING.md)。
 
-这是单随机种子、20张固定验证图、灰度缩放与合成裁剪高斯噪声下的课程规模实验。不同设备/后端库会产生浮点差异，不保证跨机器逐位一致。没有证据时不要宣称对真实相机噪声有效、达到原论文结果，或某框架在所有硬件上更快。
+## 文档导航
 
-## 参考与许可
+| 文档 | 内容 |
+|---|---|
+| [安装指南](docs/INSTALLATION.md) | 环境准备、Jittor 首次编译与常见问题 |
+| [实验协议](docs/REPRODUCIBILITY.md) | 数据划分、随机数、优化器与模型选择 |
+| [系统架构](docs/ARCHITECTURE.md) | 模块职责、接口与权重格式 |
+| [数据说明](docs/DATA.md) | BSDS500 来源与处理流程 |
+| [指标说明](docs/METRICS.md) | PSNR、SSIM 与端到端计时 |
+| [验证记录](docs/VALIDATION.md) | 完整流水线与测试记录 |
+| [更新日志](CHANGELOG.md) | 版本变化 |
 
-残差学习思想参考：[Zhang et al., DnCNN, IEEE TIP 2017](https://arxiv.org/abs/1608.03981)。数据参考：[Arbelaez et al., BSDS500, IEEE TPAMI 2011](https://www2.eecs.berkeley.edu/Research/Projects/CS/vision/grouping/resources.html)。框架：[PyTorch](https://pytorch.org/)、[Jittor](https://github.com/Jittor/jittor)。
+## 致谢与许可
 
-本仓库自有代码采用[MIT许可](LICENSE)。依赖库、BSDS500图片及第三方资料保留各自许可和权利；MIT许可不覆盖它们。初始工程与文档由AI辅助编写，使用者应运行测试并核对实验结论。
+残差学习参考 [DnCNN · Zhang et al., 2017](https://arxiv.org/abs/1608.03981)，数据使用 [BSDS500 · UC Berkeley](https://www2.eecs.berkeley.edu/Research/Projects/CS/vision/grouping/resources.html)。感谢 [PyTorch](https://pytorch.org/) 与 [Jittor](https://github.com/Jittor/jittor) 社区。
+
+代码采用 [MIT License](LICENSE)。数据集与依赖遵循各自许可。
