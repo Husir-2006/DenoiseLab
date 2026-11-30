@@ -1,0 +1,16 @@
+.venv/
+.runtime/
+__pycache__/
+*.pyc
+data/
+results/
+checkpoints/
+*.log
+.env
+.env.*
+team.local.json
+pip-*/
+docs/研究报告.md
+docs/汇报提纲.md
+*.pdf
+*.pptx

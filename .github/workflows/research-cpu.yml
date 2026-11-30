@@ -1,0 +1,35 @@
+name: Reproduce dual-framework research on Linux CPU
+on:
+  workflow_dispatch:
+jobs:
+  research:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 90
+    env:
+      OMP_NUM_THREADS: '4'
+      MKL_NUM_THREADS: '4'
+      DISABLE_MULTIPROCESSING: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.10'
+      - run: python -m pip install torch==2.4.1 --index-url https://download.pytorch.org/whl/cpu
+      - run: python -m pip install numpy==1.24.4 pillow==10.4.0 opencv-python==4.10.0.84 scikit-image==0.21.0 matplotlib==3.7.5 jittor==1.3.11.0
+      - run: python -m denoiselab.data
+      - run: python -m denoiselab.environment
+      - run: python -m denoiselab.parity
+      - run: python -m denoiselab.train --framework pytorch --device cpu
+      - run: python -m denoiselab.train --framework jittor --device cpu
+      - run: |
+          for method in noisy mean median nlm pytorch jittor; do
+            python -m denoiselab.evaluate --method "$method" --device cpu
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: linux-cpu-research
+          path: |
+            results/
+            checkpoints/
+          retention-days: 14
